@@ -8,7 +8,7 @@ _instructions = """Before generating XML, make sure data system has been set up 
   gt moirai --save-moirai-summary  # run the data system for each of 6 carbon statistics and collect the data into one CSV
   gt moirai --save-beta-args	   # uses min, q1, q3, and max values to generate params defining Beta distros for each GLU
 
-You can then generate xml using the files created above:
+You can then generate xml using the files created above (this happens at runtime):
 
   gt moirai --gen-xml -t "PATH"    # generate the XML files using the saved draws from the Beta distributions
 """
@@ -62,7 +62,9 @@ save_carbon_data <- function(data_dir, stat_name) {{
   carbon_state <- ifelse(stat_name == 'avg', 'weighted_average', paste0(stat_name, '_value'))
 
   ns = getNamespace('gcamdata')
-  ns[['aglu.CARBON_STATE']] = carbon_state
+  unlockBinding("aglu.CARBON_STATE", env = ns)
+  ns[['aglu.CARBON_STATE']] <- carbon_state
+  lockBinding("aglu.CARBON_STATE", env = ns)
 
   driver(stop_after="{module_name}", write_outputs=TRUE)
 
@@ -120,12 +122,16 @@ r_code_template = """
     all_data <- list(...)[[1]]
     L120.LC_soil_veg_carbon_GLU <- get_data(all_data, "L120.LC_soil_veg_carbon_GLU")
 
+    #saveRDS(L120.LC_soil_veg_carbon_GLU, "~/unmodified.rds")
+
     # Read C density values drawn from generated Beta distributions and overwrite q3 values
     draws = readr::read_csv("{{SAVED-DRAWS-CSV}}")
 
     # Overwrite carbon values based on draws from distributions
     L120.LC_soil_veg_carbon_GLU['soil_c'] = draws['soil_c']
     L120.LC_soil_veg_carbon_GLU['veg_c']  = draws['veg_c']
+
+    #saveRDS(L120.LC_soil_veg_carbon_GLU, "~/modified.rds")
 
     # NOTE: we have to match the original object name we asked for in driver.DECLARE_MODIFY,
     # which means including the file path for input files
@@ -387,8 +393,10 @@ class MoiraiDataSystem(GcamDataSystem):
         self.c_pools = ('veg', 'soil')
 
         # Maps GCAM data system land types into names used in MCS variables
+        # TODO: Check whether these need to be separate in the future
         self.land_type_map = {'Cropland'  : 'cropland',
-                              'Forest'    : 'forest',
+                              'Softwood_Forest'    : 'forest',
+                              'Hardwood_Forest'    : 'forest',
                               'Pasture'   : 'pasture',
                               'Grassland' : 'grass-shrub',
                               'Shrubland' : 'grass-shrub',

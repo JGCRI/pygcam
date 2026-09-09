@@ -273,7 +273,7 @@ def plotConvergence(simId, expName, paramName, values, show=True, save=False):
     count = values.count()
     results = {'Mean': [], 'Stdev': [], 'Skewness': [], '95% CI': []}
 
-    increment = min(100, count // 20)
+    increment = max(1, min(100, count // 20))
     nValues = list(range(increment, count + increment - 1, increment))
 
     for N in nValues:

@@ -122,6 +122,7 @@ def _runGcamTool(mapper, argDict):
         skip_steps  = getParam('MCS.SetupSkipSteps') or None
 
         if setup_steps:
+            _logger.info('_runGcamTool: running setup steps')
             _runPygcamSteps(setup_steps, mapper, skipSteps=skip_steps)
 
     if isBaseline and not noGCAM:
@@ -140,6 +141,7 @@ def _runGcamTool(mapper, argDict):
             if linkName not in columns:
                 df[linkName] = df[dataCol]
 
+        _logger.info('_runGcamTool: applying single trial data')
         applySingleTrialData(df, mapper, paramFile) # TBD: Or, could update config.xml here, where trial-xml files are written
 
     # TBD: error: overwrites edited config.xml with parent copy without renaming scenario
